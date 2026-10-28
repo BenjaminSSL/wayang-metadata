@@ -28,6 +28,8 @@ import org.apache.wayang.core.plugin.Plugin;
 import org.apache.wayang.core.profiling.CardinalityRepository;
 import org.apache.wayang.core.util.ExplainUtils;
 import org.apache.wayang.core.util.ReflectionUtils;
+import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
+import org.apache.wayang.metadata.model.MetadataStore;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Level;
@@ -46,6 +48,11 @@ public class WayangContext {
      * Stores input/output cardinalities to provide better {@link CardinalityEstimator}s over time.
      */
     private CardinalityRepository cardinalityRepository;
+
+    /**
+     * Stores metadata (e.g., dataset statistics) that is available to the jobs of this instance.
+     */
+    private MetadataStore metadataStore;
 
     private final Configuration configuration;
 
@@ -76,6 +83,17 @@ public class WayangContext {
      */
     public WayangContext withPlugin(Plugin plugin) {
         this.register(plugin);
+        return this;
+    }
+
+    /**
+     * Sets the {@link MetadataStore} for this instance.
+     *
+     * @param metadataStore the {@link MetadataStore} to use
+     * @return this instance
+     */
+    public WayangContext withMetadataStore(MetadataStore metadataStore) {
+        this.metadataStore = metadataStore;
         return this;
     }
 
@@ -210,6 +228,19 @@ public class WayangContext {
             this.cardinalityRepository = new CardinalityRepository(this.configuration);
         }
         return this.cardinalityRepository;
+    }
+
+    /**
+     * Provides the {@link MetadataStore} of this instance. If none was set via
+     * {@link #withMetadataStore(MetadataStore)}, an {@link InMemoryMetadataStore} is created.
+     *
+     * @return the {@link MetadataStore}
+     */
+    public MetadataStore getMetadataStore() {
+        if (this.metadataStore == null) {
+            this.metadataStore = new InMemoryMetadataStore();
+        }
+        return this.metadataStore;
     }
 
     public WayangContext setLogLevel(Level level) {

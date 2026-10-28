@@ -29,6 +29,7 @@ import org.apache.wayang.core.types.DataSetType;
 import org.apache.wayang.core.util.LimitedInputStream;
 import org.apache.wayang.core.util.fs.FileSystem;
 import org.apache.wayang.core.util.fs.FileSystems;
+import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -103,6 +104,9 @@ public class TextFileSource extends UnarySource<String> {
 
         @Override
         public CardinalityEstimate estimate(OptimizationContext optimizationContext, CardinalityEstimate... inputEstimates) {
+            if (optimizationContext.getJob().getMetadataStore() instanceof InMemoryMetadataStore) {
+                TextFileSource.this.logger.warn("Using InMemoryMetadataStore for cardinality estimation. This is not recommended for production use.");
+            }
             Validate.isTrue(TextFileSource.this.getNumInputs() == inputEstimates.length);
 
             // see Job for StopWatch measurements

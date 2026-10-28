@@ -24,7 +24,9 @@ import org.apache.wayang.core.api.Configuration;
 import org.apache.wayang.core.api.WayangContext;
 import org.apache.wayang.core.optimizer.cardinality.DefaultCardinalityEstimator;
 import org.apache.wayang.java.Java;
+import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
 import org.apache.wayang.spark.Spark;
+import org.apache.logging.log4j.Level;
 import java.util.Collection;
 import java.util.Arrays;
 
@@ -46,7 +48,9 @@ public class WordCount {
 
         // Get a plan builder.
         WayangContext wayangContext = new WayangContext(new Configuration())
-                .withPlugin(Java.basicPlugin());
+                .withMetadataStore(new InMemoryMetadataStore())
+                .withPlugin(Java.basicPlugin())
+                .setLogLevel(Level.WARN);
         //        .withPlugin(Spark.basicPlugin());
         JavaPlanBuilder planBuilder = new JavaPlanBuilder(wayangContext)
                 .withJobName(String.format("WordCount (%s)", inputUrl))

@@ -68,6 +68,7 @@ import org.apache.wayang.core.util.OneTimeExecutable;
 import org.apache.wayang.core.util.ReflectionUtils;
 import org.apache.wayang.core.util.WayangCollections;
 import org.apache.wayang.core.util.ExplainUtils;
+import org.apache.wayang.metadata.model.MetadataStore;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -900,5 +901,14 @@ public class Job extends OneTimeExecutable {
      */
     public Map<String, Object> getCache() {
         return this.cache;
+    }
+
+    /**
+     * Provides the {@link MetadataStore} of the {@link WayangContext} that created this instance.
+     *
+     * @return the {@link MetadataStore}
+     */
+    public MetadataStore getMetadataStore() {
+        return this.wayangContext.getMetadataStore();
     }
 }
