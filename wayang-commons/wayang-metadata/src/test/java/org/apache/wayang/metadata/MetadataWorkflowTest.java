@@ -21,57 +21,30 @@ package org.apache.wayang.metadata;
 import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
 import org.apache.wayang.metadata.model.MetadataKey;
 import org.apache.wayang.metadata.model.MetadataStore;
-import org.apache.wayang.metadata.model.MetadataTarget;
-import org.apache.wayang.metadata.model.statistics.DatasetStatistics;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.OptionalDouble;
-import java.util.OptionalLong;
-
 import static org.junit.jupiter.api.Assertions.*;
+
 class MetadataWorkflowTest {
     @TempDir
     Path directory;
 
     @Test
-    void shouldCollectAndRetriveveStatisticsForCsvDataset() throws Exception {
+    void collectsAndRetrievesStatisticsForCsvDataset() throws Exception {
         Path csv = directory.resolve("orders.csv");
-
-        Files.writeString(csv, """
-           id,amount
-           1,25
-           2,50
-           3,75
-           """);
-
+        Files.writeString(csv, "id,amount\n1,25\n2,50\n3,75\n");
         MetadataStore store = new InMemoryMetadataStore();
-        MetadataKey<DatasetStatistics> statisticsKey = new MetadataKey<>("datasetStatistics", DatasetStatistics.class);
-
+        String datasetId = csv.toUri().toString();
         long rowCount;
         try (var lines = Files.lines(csv)) {
             rowCount = lines.skip(1).count();
         }
-
-        MetadataTarget producerTarget = () -> csv.toUri().toString();
-
-        store.put(producerTarget,statisticsKey, new DatasetStatistics(
-                OptionalLong.of(rowCount),
-                OptionalLong.of(Files.size(csv)),
-                OptionalDouble.empty()
-        ));
-
-        MetadataTarget consumerTarget = () -> csv.toUri().toString();
-
-        DatasetStatistics statistics = store.get(consumerTarget, statisticsKey).orElseThrow();
-
-        assertEquals(3L, statistics.rowCount().orElseThrow());
-        assertEquals(
-                Files.size(csv),
-                statistics.totalSizeBytes().orElseThrow()
-                );
-        assertTrue(statistics.averageRowSizeBytes().isEmpty());
+        store.put(MetadataKey.datasetKey(datasetId, "row_count"), rowCount);
+        store.put(MetadataKey.datasetKey(datasetId, "size_bytes"), Files.size(csv));
+        assertEquals(3L, store.get(MetadataKey.datasetKey(datasetId, "row_count"), Long.class).orElseThrow());
+        assertEquals(Files.size(csv), store.get(MetadataKey.datasetKey(datasetId, "size_bytes"), Long.class).orElseThrow());
+        assertTrue(store.get(MetadataKey.datasetKey(datasetId, "average_row_size_bytes"), Double.class).isEmpty());
     }
 }

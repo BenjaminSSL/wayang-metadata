@@ -20,26 +20,14 @@ package org.apache.wayang.metadata.model;
 
 import java.util.Optional;
 
+
 public interface MetadataStore {
 
-    <T> Optional<T> get(
-        MetadataTarget target,
-        MetadataKey<T> key
-    );
+    <T> Optional<T> get(String key, Class<T> type);
 
-    <T> void put(
-        MetadataTarget target,
-        MetadataKey<T> key,
-        T value
-    );
+    void put(String key, Object value);
 
-    void delete(
-        MetadataTarget target,
-        MetadataKey<?> key
-    );
+    void delete(String key);
 
-    boolean contains(
-        MetadataTarget target,
-        MetadataKey<?> key
-    );
+    boolean contains(String key);
 }

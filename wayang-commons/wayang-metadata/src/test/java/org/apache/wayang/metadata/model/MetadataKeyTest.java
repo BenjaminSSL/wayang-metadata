@@ -18,39 +18,27 @@
  */
 package org.apache.wayang.metadata.model;
 
-
 import org.junit.jupiter.api.Test;
-import java.util.HashMap;
-import java.util.Map;
-
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class MetadataKeyTest {
-
     @Test
-    void shouldStoreNameAndType() {
-        MetadataKey<Long> key =
-            new MetadataKey<>("rowCount", Long.class);
-            
-        assertEquals("rowCount", key.name());
-        assertEquals(Long.class, key.type());
+    void encodesDatasetIdsAndPreservesDottedProperties() {
+        assertEquals("dataset/orders/schema.columns", MetadataKey.datasetKey("orders", "schema.columns"));
+        assertEquals("dataset/file%3A%2F%2F%2Ftmp%2Fa+b.csv/row_count",
+                MetadataKey.datasetKey("file:///tmp/a b.csv", "row_count"));
+        assertNotEquals(MetadataKey.datasetKey("a/b", "row_count"),
+                MetadataKey.datasetKey("a%2Fb", "row_count"));
+        assertNotEquals(MetadataKey.datasetKey("a b", "row_count"),
+                MetadataKey.datasetKey("a+b", "row_count"));
     }
 
     @Test
-    void shouldWorkAsMapKey() {
-        Map<MetadataKey<?>, Object> metadata = new HashMap<>();
-
-        metadata.put(
-            new MetadataKey<>("rowCount", Long.class),
-            1_000_000L
-        );
-
-        Object result = metadata.get(
-            new MetadataKey<>("rowCount", Long.class)
-        );
-
-        assertEquals(1_000_000L, result);
+    void rejectsInvalidComponents() {
+        assertThrows(NullPointerException.class, () -> MetadataKey.datasetKey(null, "row_count"));
+        assertThrows(NullPointerException.class, () -> MetadataKey.datasetKey("orders", null));
+        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("", "row_count"));
+        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("orders", ""));
+        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("orders", "a/b"));
     }
-
 }

@@ -25,10 +25,13 @@ import org.apache.wayang.core.optimizer.cardinality.CardinalityEstimate;
 import org.apache.wayang.core.optimizer.cardinality.CardinalityEstimator;
 import org.apache.wayang.jdbc.compiler.FunctionCompiler;
 import org.apache.logging.log4j.LogManager;
+import org.apache.wayang.metadata.model.MetadataKey;
+import org.apache.wayang.metadata.model.MetadataStore;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Optional;
 
 /**
  * PostgreSQL implementation for the {@link TableSource}.
@@ -75,6 +78,19 @@ public abstract class JdbcTableSource extends TableSource implements JdbcExecuti
                         "Optimization", "Cardinality&Load Estimation", "Push Estimation", "Estimate source cardinalities"
                 );
 
+                // Use the exact row count from the metadata store if it has been populated.
+                final Optional<Long> knownRowCount = JdbcTableSource.this.lookupRowCount(
+                        optimizationContext.getJob().getMetadataStore()
+                );
+                if (knownRowCount.isPresent()) {
+                    timeMeasurement.stop();
+                    final long rowCount = knownRowCount.get();
+                    LogManager.getLogger(JdbcTableSource.class).info(
+                            "Using row_count metadata for table {}: {}", JdbcTableSource.this.getTableName(), rowCount
+                    );
+                    return new CardinalityEstimate(rowCount, rowCount, 1d);
+                }
+
                 // Establish a DB connection.
                 try (Connection connection = JdbcTableSource.this.getPlatform()
                         .createDatabaseDescriptor(optimizationContext.getConfiguration())
@@ -102,5 +118,30 @@ public abstract class JdbcTableSource extends TableSource implements JdbcExecuti
                 }
             }
         };
+    }
+
+    /**
+     * Looks up the {@code row_count} that a {@code MetadataPopulator} stored for this table (dataset ID
+     * {@code table:<name>}).
+     *
+     * @param metadataStore the {@link MetadataStore}, may be {@code null}
+     * @return the row count or an empty value if it is unknown or invalid
+     */
+    private Optional<Long> lookupRowCount(MetadataStore metadataStore) {
+        if (metadataStore == null) {
+            return Optional.empty();
+        }
+        final Optional<Long> rowCount;
+        try {
+            rowCount = metadataStore.get(MetadataKey.datasetKey("table:" + this.getTableName(), "row_count"), Long.class);
+        } catch (IllegalArgumentException e) {
+            LogManager.getLogger(JdbcTableSource.class).warn("Ignoring invalid row_count metadata: {}", e.getMessage());
+            return Optional.empty();
+        }
+        if (rowCount.isPresent() && rowCount.get() < 0) {
+            LogManager.getLogger(JdbcTableSource.class).warn("Ignoring negative row_count metadata: {}", rowCount.get());
+            return Optional.empty();
+        }
+        return rowCount;
     }
 }

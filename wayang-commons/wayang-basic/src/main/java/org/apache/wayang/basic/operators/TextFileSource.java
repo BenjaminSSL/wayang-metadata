@@ -30,8 +30,11 @@ import org.apache.wayang.core.util.LimitedInputStream;
 import org.apache.wayang.core.util.fs.FileSystem;
 import org.apache.wayang.core.util.fs.FileSystems;
 import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
+import org.apache.wayang.metadata.model.MetadataStore;
+import org.apache.wayang.metadata.model.MetadataKey;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.w3c.dom.Text;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -114,6 +117,25 @@ public class TextFileSource extends UnarySource<String> {
                     "Optimization", "Cardinality&Load Estimation", "Push Estimation", "Estimate source cardinalities"
             );
 
+            // Use the exact row count from the metadata store if it has been populated.
+            final MetadataStore metadataStore = optimizationContext.getJob().getMetadataStore();
+            final Optional<Long> rowCount = metadataStore.get(
+                    MetadataKey.datasetKey(TextFileSource.this.inputUrl, "row_count"), Long.class
+            );
+
+            if (rowCount.isPresent()) {
+                final long count = rowCount.get();
+
+                timeMeasurement.stop();
+                TextFileSource.this.logger.info(
+                        "Using row_count metadata for {}: {}",
+                        TextFileSource.this.inputUrl,
+                        count
+                );
+
+                return new CardinalityEstimate(count, count, 1d);
+            }
+
             // Query the job cache first to see if there is already an estimate.
             String jobCacheKey = String.format("%s.estimate(%s)", this.getClass().getCanonicalName(), TextFileSource.this.inputUrl);
             CardinalityEstimate cardinalityEstimate = optimizationContext.queryJobCache(jobCacheKey, CardinalityEstimate.class);
@@ -152,7 +174,7 @@ public class TextFileSource extends UnarySource<String> {
 
             // Cache the result, so that it will not be recalculated again.
             optimizationContext.putIntoJobCache(jobCacheKey, cardinalityEstimate);
-
+            TextFileSource.this.logger.info("Estimated cardinality of {}: {}", TextFileSource.this.inputUrl, cardinalityEstimate);
             timeMeasurement.stop();
             return cardinalityEstimate;
         }

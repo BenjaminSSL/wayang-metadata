@@ -20,15 +20,18 @@ package org.apache.wayang.applications;
 
 import org.apache.wayang.api.JavaPlanBuilder;
 import org.apache.wayang.basic.data.Tuple2;
+import org.apache.wayang.basic.metadata.MetadataPopulator;
+import org.apache.wayang.basic.operators.TextFileSource;
 import org.apache.wayang.core.api.Configuration;
 import org.apache.wayang.core.api.WayangContext;
 import org.apache.wayang.core.optimizer.cardinality.DefaultCardinalityEstimator;
 import org.apache.wayang.java.Java;
-import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
+import org.apache.wayang.metadata.adapters.memory.FileMetadataStore;
+import org.apache.wayang.metadata.model.MetadataStore;
 import org.apache.wayang.spark.Spark;
 import org.apache.logging.log4j.Level;
-import java.util.Collection;
 import java.util.Arrays;
+import java.nio.file.Path;
 
 public class WordCount {
 
@@ -43,21 +46,32 @@ public class WordCount {
             i=i+1;
         }
 
+        if (args.length != 3) {
+            throw new IllegalArgumentException("Usage: WordCount java <inputUrl> <outputUrl>");
+        }
+
         // Settings
         String inputUrl = args[1];
+        String outputUrl = args[2];
 
         // Get a plan builder.
+        MetadataStore metadataStore = new FileMetadataStore(Path.of("wayang-metadata.properties"));
         WayangContext wayangContext = new WayangContext(new Configuration())
-                .withMetadataStore(new InMemoryMetadataStore())
+                .withMetadataStore(metadataStore)
                 .withPlugin(Java.basicPlugin())
-                .setLogLevel(Level.WARN);
+                .setLogLevel(Level.INFO);
         //        .withPlugin(Spark.basicPlugin());
+
+        // Count the lines of the input file exactly, so that the optimizer does not have to estimate them.
+        new MetadataPopulator(wayangContext).populate(new TextFileSource(inputUrl));
+        System.out.println(metadataStore);
+
         JavaPlanBuilder planBuilder = new JavaPlanBuilder(wayangContext)
                 .withJobName(String.format("WordCount (%s)", inputUrl))
                 .withUdfJarOf(WordCount.class);
 
         // Start building the WayangPlan.
-        Collection<Tuple2<String, Integer>> wordcounts = planBuilder
+        planBuilder
                 // Read the text file.
                 .readTextFile(inputUrl).withName("Load file")
 
@@ -81,11 +95,16 @@ public class WordCount {
                 )
                 .withCardinalityEstimator(new DefaultCardinalityEstimator(0.9, 1, false, in -> Math.round(0.01 * in[0])))
                 .withName("Add counters")
+                .sort(wordCount -> -wordCount.getField1()).withName("Sort by count")
 
-                // Execute the plan and collect the results.
-                .collect();
+                // Execute the plan and write one word and count per line.
+                .writeTextFile(
+                        outputUrl,
+                        wordCount -> wordCount.getField0() + "\t" + wordCount.getField1(),
+                        String.format("WordCount (%s)", inputUrl)
+                );
 
-        System.out.println(wordcounts);
+        System.out.println("Results written to " + outputUrl);
         System.out.println( "*** Done. ***" );
     }
 }

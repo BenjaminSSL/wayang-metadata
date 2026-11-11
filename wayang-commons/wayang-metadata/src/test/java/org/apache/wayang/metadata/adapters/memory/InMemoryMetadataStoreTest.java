@@ -19,49 +19,49 @@
 package org.apache.wayang.metadata.adapters.memory;
 
 import org.apache.wayang.metadata.model.MetadataKey;
-import org.apache.wayang.metadata.model.MetadataTarget;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class InMemoryMetadataStoreTest {
-    private final InMemoryMetadataStore store = new InMemoryMetadataStore();
-    private final MetadataTarget target = () -> "dataset-a";
-    private final MetadataKey<Long> key = new MetadataKey<>("rowCount", Long.class);
-
     @Test
-    void shouldSupportLookupOverwriteAndRemovalById() {
-        assertTrue(store.get(target, key).isEmpty());
-        assertFalse(store.contains(target, key));
-        assertDoesNotThrow(() -> store.delete(target, key));
-        store.put(target, key, 10L);
-        MetadataTarget sameId = () -> "dataset-a";
-        MetadataKey<Long> sameKey = new MetadataKey<>("rowCount", Long.class);
-        assertEquals(10L, store.get(sameId, sameKey).orElseThrow());
-        assertTrue(store.contains(sameId, sameKey));
-        store.put(sameId, sameKey, 20L);
-        assertEquals(20L, store.get(target, key).orElseThrow());
-        store.delete(sameId, sameKey);
-        assertTrue(store.get(target, key).isEmpty());
+    void storesIndependentPropertiesAndDatasets() {
+        var store = new InMemoryMetadataStore();
+        String count = MetadataKey.datasetKey("orders", "row_count");
+        String schema = MetadataKey.datasetKey("orders", "schema.columns");
+        String other = MetadataKey.datasetKey("customers", "row_count");
+        store.put(count, 3L);
+        store.put(schema, "[{\"name\":\"id\",\"type\":\"BIGINT\"}]");
+        store.put(other, 7L);
+        store.put(count, 4L);
+        assertEquals(4L, store.get(count, Long.class).orElseThrow());
+        assertEquals(7L, store.get(other, Long.class).orElseThrow());
+        assertTrue(store.contains(schema));
+        store.delete(count);
+        assertTrue(store.get(count, Long.class).isEmpty());
+        assertFalse(store.contains(count));
+        assertTrue(store.contains(schema));
+        assertTrue(new InMemoryMetadataStore().get(other, Long.class).isEmpty());
     }
 
     @Test
-    void shouldIsolateTargetsKeyTypesAndInstances() {
-        MetadataTarget other = () -> "dataset-b";
-        MetadataKey<String> textKey = new MetadataKey<>("rowCount", String.class);
-        store.put(target, key, 10L);
-        store.put(other, key, 20L);
-        store.put(target, textKey, "unknown");
-        store.delete(target, key);
-        assertFalse(store.contains(target, key));
-        assertEquals(20L, store.get(other, key).orElseThrow());
-        assertEquals("unknown", store.get(target, textKey).orElseThrow());
-        assertTrue(new InMemoryMetadataStore().get(other, key).isEmpty());
+    void convertsBetweenCompatibleTypes() {
+        var store = new InMemoryMetadataStore();
+        store.put("int", 3);
+        store.put("text", "12");
+        store.put("list", java.util.List.of("a", "b"));
+        assertEquals(3L, store.get("int", Long.class).orElseThrow());
+        assertEquals(3.0, store.get("int", Double.class).orElseThrow());
+        assertEquals("3", store.get("int", String.class).orElseThrow());
+        assertEquals(12L, store.get("text", Long.class).orElseThrow());
+        assertEquals(java.util.List.of("a", "b"), store.get("list", java.util.List.class).orElseThrow());
+        assertThrows(IllegalArgumentException.class, () -> store.get("list", Long.class));
+        assertThrows(IllegalArgumentException.class, () -> store.get("text", Boolean.class));
     }
 
     @Test
-    void shouldRejectNullValues() {
-        assertThrows(NullPointerException.class, () -> store.put(target, key, null));
-        assertFalse(store.contains(target, key));
+    void rejectsNullKeysAndValues() {
+        var store = new InMemoryMetadataStore();
+        assertThrows(NullPointerException.class, () -> store.put(null, "value"));
+        assertThrows(NullPointerException.class, () -> store.put("key", null));
     }
 }

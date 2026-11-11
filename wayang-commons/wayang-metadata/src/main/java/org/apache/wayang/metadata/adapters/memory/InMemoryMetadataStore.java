@@ -18,50 +18,64 @@
  */
 package org.apache.wayang.metadata.adapters.memory;
 
-import org.apache.wayang.metadata.model.MetadataKey;
 import org.apache.wayang.metadata.model.MetadataStore;
-import org.apache.wayang.metadata.model.MetadataTarget;
+import org.apache.wayang.metadata.model.MetadataValues;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
- * Thread-safe, process-local storage indexed by target ID and typed key.
- * Each instance owns its entries; nothing is persisted. Values are stored by reference.
- * Targets, target IDs, keys and values must be non-null.
+ * Thread-safe, process-local key-value storage.
+ * Each instance owns its entries; nothing is persisted. Values of any type are stored by reference.
+ * Keys and values must be non-null.
  */
 public final class InMemoryMetadataStore implements MetadataStore {
 
-    private final ConcurrentMap<EntryKey, Object> entries = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, Object> entries = new ConcurrentHashMap<>();
 
     @Override
-    public <T> Optional<T> get(MetadataTarget target, MetadataKey<T> key) {
-        return Optional.ofNullable(key.type().cast(entries.get(entryKey(target, key))));
-    }
-
-    @Override
-    public <T> void put(MetadataTarget target, MetadataKey<T> key, T value) {
-        entries.put(entryKey(target, key), key.type().cast(Objects.requireNonNull(value, "value")));
+    public <T> Optional<T> get(String key, Class<T> type) {
+        Objects.requireNonNull(type, "type");
+        return Optional.ofNullable(entries.get(Objects.requireNonNull(key, "key")))
+            .map(value -> MetadataValues.convert(key, value, type));
     }
 
     @Override
-    public void delete(MetadataTarget target, MetadataKey<?> key) {
-        entries.remove(entryKey(target, key));
+    public void put(String key, Object value) {
+        entries.put(Objects.requireNonNull(key, "key"), Objects.requireNonNull(value, "value"));
     }
 
     @Override
-    public boolean contains(MetadataTarget target, MetadataKey<?> key) {
-        return entries.containsKey(entryKey(target, key));
+    public void delete(String key) {
+        entries.remove(key);
     }
 
-    private static EntryKey entryKey(MetadataTarget target, MetadataKey<?> key) {
-        return new EntryKey(
-            Objects.requireNonNull(target.id(), "target.id"),
-            Objects.requireNonNull(key, "key")
-        );
+    @Override
+    public boolean contains(String key) {
+        return entries.containsKey(key);
     }
 
-    private record EntryKey(String targetId, MetadataKey<?> key) {}
+    /**
+     * Prints all entries to {@link System#out}. Intended for debugging.
+     */
+    public void print() {
+        System.out.println(this);
+    }
+
+    /**
+     * Lists all entries, one per line and sorted by key.
+     */
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder()
+            .append("InMemoryMetadataStore (").append(entries.size()).append(" entries)");
+        entries.entrySet().stream()
+            .sorted(Map.Entry.comparingByKey())
+            .forEach(entry -> sb.append("\n  ").append(entry.getKey())
+                .append(" = ").append(entry.getValue()));
+        return sb.toString();
+    }
 }
