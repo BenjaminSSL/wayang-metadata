@@ -30,8 +30,8 @@ import org.apache.wayang.core.util.LimitedInputStream;
 import org.apache.wayang.core.util.fs.FileSystem;
 import org.apache.wayang.core.util.fs.FileSystems;
 import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
+import org.apache.wayang.metadata.model.DatasetProperty;
 import org.apache.wayang.metadata.model.MetadataStore;
-import org.apache.wayang.metadata.model.MetadataKey;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.w3c.dom.Text;
@@ -119,9 +119,11 @@ public class TextFileSource extends UnarySource<String> {
 
             // Use the exact row count from the metadata store if it has been populated.
             final MetadataStore metadataStore = optimizationContext.getJob().getMetadataStore();
-            final Optional<Long> rowCount = metadataStore.get(
-                    MetadataKey.datasetKey(TextFileSource.this.inputUrl, "row_count"), Long.class
-            );
+//            final Optional<Long> rowCount = metadataStore.get(
+//                    TextFileSource.this.inputUrl, DatasetProperty.ROW_COUNT, Long.class
+//            );
+
+            final var rowCount = metadataStore.get(TextFileSource.this.inputUrl, DatasetProperty.ROW_COUNT);
 
             if (rowCount.isPresent()) {
                 final long count = rowCount.get();

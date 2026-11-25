@@ -33,10 +33,12 @@ import org.apache.wayang.core.plan.wayangplan.Operator;
 import org.apache.wayang.core.plan.wayangplan.WayangPlan;
 import org.apache.wayang.core.types.DataSetType;
 import org.apache.wayang.core.util.fs.FileSystems;
-import org.apache.wayang.metadata.model.MetadataKey;
+
+import org.apache.wayang.metadata.model.DatasetProperty;
 
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,8 +100,8 @@ public class MetadataPopulator {
      * @param wayangPlan the {@link WayangPlan} whose sources should be counted
      * @return the stored statistics by dataset ID
      */
-    public Map<String, Map<String, Object>> populate(WayangPlan wayangPlan) {
-        final Map<String, Map<String, Object>> statisticsByDatasetId = new LinkedHashMap<>();
+    public Map<String, Map<DatasetProperty, Object>> populate(WayangPlan wayangPlan) {
+        final Map<String, Map<DatasetProperty, Object>> statisticsByDatasetId = new LinkedHashMap<>();
         for (Operator source : wayangPlan.collectReachableTopLevelSources()) {
             this.populate(source).ifPresent(
                     statistics -> statisticsByDatasetId.put(datasetIdOf(source).get(), statistics)
@@ -115,7 +117,7 @@ public class MetadataPopulator {
      * @param source the source {@link Operator}
      * @return the stored statistics or an empty value if the dataset of the source cannot be identified
      */
-    public Optional<Map<String, Object>> populate(Operator source) {
+    public Optional<Map<DatasetProperty, Object>> populate(Operator source) {
         final Optional<String> datasetId = datasetIdOf(source);
         if (datasetId.isEmpty()) {
             this.logger.warn("Cannot identify the dataset of {}; skipping it.", source);
@@ -128,9 +130,9 @@ public class MetadataPopulator {
             rowCount = OptionalLong.of(this.countWithWayang(source));
         }
 
-        final Map<String, Object> statistics = this.createStatistics(source, datasetId.get(), rowCount.getAsLong());
+        final Map<DatasetProperty, Object> statistics = this.createStatistics(source, datasetId.get(), rowCount.getAsLong());
         statistics.forEach((property, value) -> this.wayangContext.getMetadataStore()
-                .put(MetadataKey.datasetKey(datasetId.get(), property), value));
+                .put(datasetId.get(), property, value));
         if (source instanceof TableSource) {
             for (DirectSchemaReader reader : this.directSchemaReaders) {
                 final Optional<List<String>> columns = reader.readColumns(source);
@@ -206,15 +208,15 @@ public class MetadataPopulator {
         return Optional.empty();
     }
 
-    private Map<String, Object> createStatistics(Operator source, String datasetId, long rowCount) {
-        final Map<String, Object> statistics = new LinkedHashMap<>();
-        statistics.put("row_count", rowCount);
+    private Map<DatasetProperty, Object> createStatistics(Operator source, String datasetId, long rowCount) {
+        final Map<DatasetProperty, Object> statistics = new EnumMap<>(DatasetProperty.class);
+        statistics.put(DatasetProperty.ROW_COUNT, rowCount);
         final OptionalLong totalSizeBytes = source instanceof TableSource ?
                 OptionalLong.empty() : FileSystems.getFileSize(datasetId);
         if (totalSizeBytes.isPresent()) {
-            statistics.put("size_bytes", totalSizeBytes.getAsLong());
+            statistics.put(DatasetProperty.SIZE_IN_BYTES, totalSizeBytes.getAsLong());
             if (rowCount > 0) {
-                statistics.put("average_row_size_bytes", (double) totalSizeBytes.getAsLong() / rowCount);
+                statistics.put(DatasetProperty.AVERAGE_ROW_SIZE_BYTES, (double) totalSizeBytes.getAsLong() / rowCount);
             }
         }
         return statistics;

@@ -22,17 +22,28 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
-/** Builds keys with an unambiguous dataset namespace. */
+/**
+ * Builds dot-separated keys of the form {@code dataset.<datasetId>.<property>}.
+ * The dataset ID is URL-encoded and its dots are escaped as {@code %2E}, so it always forms a single
+ * segment.
+ */
 public final class MetadataKey {
+    public static final String DATASET_NAMESPACE = "dataset";
+    public static final char SEPARATOR = '.';
+
     private MetadataKey() { }
 
-    /** Encodes the dataset ID as a single path segment; properties may use dotted names. */
-    public static String datasetKey(String datasetId, String property) {
+    public static String datasetKey(String datasetId, DatasetProperty property) {
         Objects.requireNonNull(datasetId, "datasetId");
         Objects.requireNonNull(property, "property");
-        if (datasetId.isEmpty() || property.isEmpty() || property.indexOf('/') >= 0) {
-            throw new IllegalArgumentException("Dataset ID and property must be non-empty; property must not contain '/'.");
+        if (datasetId.isEmpty()) {
+            throw new IllegalArgumentException("Dataset ID must be non-empty.");
         }
-        return "dataset/" + URLEncoder.encode(datasetId, StandardCharsets.UTF_8) + "/" + property;
+        return DATASET_NAMESPACE + SEPARATOR + encodeSegment(datasetId) + SEPARATOR + property.key();
+    }
+
+    private static String encodeSegment(String segment) {
+        // URLEncoder leaves '.' untouched, so escape it to keep the segment free of separators.
+        return URLEncoder.encode(segment, StandardCharsets.UTF_8).replace(".", "%2E");
     }
 }

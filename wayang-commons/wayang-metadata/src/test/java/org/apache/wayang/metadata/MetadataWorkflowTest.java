@@ -19,6 +19,7 @@
 package org.apache.wayang.metadata;
 
 import org.apache.wayang.metadata.adapters.memory.InMemoryMetadataStore;
+import org.apache.wayang.metadata.model.DatasetProperty;
 import org.apache.wayang.metadata.model.MetadataKey;
 import org.apache.wayang.metadata.model.MetadataStore;
 import org.junit.jupiter.api.Test;
@@ -41,10 +42,13 @@ class MetadataWorkflowTest {
         try (var lines = Files.lines(csv)) {
             rowCount = lines.skip(1).count();
         }
-        store.put(MetadataKey.datasetKey(datasetId, "row_count"), rowCount);
-        store.put(MetadataKey.datasetKey(datasetId, "size_bytes"), Files.size(csv));
-        assertEquals(3L, store.get(MetadataKey.datasetKey(datasetId, "row_count"), Long.class).orElseThrow());
-        assertEquals(Files.size(csv), store.get(MetadataKey.datasetKey(datasetId, "size_bytes"), Long.class).orElseThrow());
-        assertTrue(store.get(MetadataKey.datasetKey(datasetId, "average_row_size_bytes"), Double.class).isEmpty());
+        store.put(datasetId, DatasetProperty.ROW_COUNT, rowCount);
+        store.put(datasetId, DatasetProperty.SIZE_BYTES, Files.size(csv));
+        assertEquals(3L, store.get(datasetId, DatasetProperty.ROW_COUNT, Long.class).orElseThrow());
+        assertEquals(Files.size(csv), store.get(datasetId, DatasetProperty.SIZE_BYTES, Long.class).orElseThrow());
+        assertTrue(store.get(datasetId, DatasetProperty.AVERAGE_ROW_SIZE_BYTES, Double.class).isEmpty());
+        assertTrue(store.contains(MetadataKey.datasetKey(datasetId, DatasetProperty.ROW_COUNT)));
+        store.delete(datasetId, DatasetProperty.ROW_COUNT);
+        assertFalse(store.contains(datasetId, DatasetProperty.ROW_COUNT));
     }
 }

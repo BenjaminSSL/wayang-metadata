@@ -18,6 +18,7 @@
  */
 package org.apache.wayang.metadata.adapters.memory;
 
+import org.apache.wayang.metadata.model.DatasetProperty;
 import org.apache.wayang.metadata.model.MetadataKey;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,9 +27,9 @@ class InMemoryMetadataStoreTest {
     @Test
     void storesIndependentPropertiesAndDatasets() {
         var store = new InMemoryMetadataStore();
-        String count = MetadataKey.datasetKey("orders", "row_count");
-        String schema = MetadataKey.datasetKey("orders", "schema.columns");
-        String other = MetadataKey.datasetKey("customers", "row_count");
+        String count = MetadataKey.datasetKey("orders", DatasetProperty.ROW_COUNT);
+        String schema = MetadataKey.datasetKey("orders", DatasetProperty.COLUMNS);
+        String other = MetadataKey.datasetKey("customers", DatasetProperty.ROW_COUNT);
         store.put(count, 3L);
         store.put(schema, "[{\"name\":\"id\",\"type\":\"BIGINT\"}]");
         store.put(other, 7L);

@@ -24,21 +24,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class MetadataKeyTest {
     @Test
     void encodesDatasetIdsAndPreservesDottedProperties() {
-        assertEquals("dataset/orders/schema.columns", MetadataKey.datasetKey("orders", "schema.columns"));
-        assertEquals("dataset/file%3A%2F%2F%2Ftmp%2Fa+b.csv/row_count",
-                MetadataKey.datasetKey("file:///tmp/a b.csv", "row_count"));
-        assertNotEquals(MetadataKey.datasetKey("a/b", "row_count"),
-                MetadataKey.datasetKey("a%2Fb", "row_count"));
-        assertNotEquals(MetadataKey.datasetKey("a b", "row_count"),
-                MetadataKey.datasetKey("a+b", "row_count"));
+        assertEquals("dataset.orders.columns", MetadataKey.datasetKey("orders", DatasetProperty.COLUMNS));
+        assertEquals("dataset.file%3A%2F%2F%2Ftmp%2Fa+b%2Ecsv.row_count",
+                MetadataKey.datasetKey("file:///tmp/a b.csv", DatasetProperty.ROW_COUNT));
+        assertNotEquals(MetadataKey.datasetKey("a/b", DatasetProperty.ROW_COUNT),
+                MetadataKey.datasetKey("a%2Fb", DatasetProperty.ROW_COUNT));
+        assertNotEquals(MetadataKey.datasetKey("a b", DatasetProperty.ROW_COUNT),
+                MetadataKey.datasetKey("a+b", DatasetProperty.ROW_COUNT));
+        // Dots in the dataset ID must not be confused with the separator.
+        assertEquals("dataset.a%2Eb.row_count", MetadataKey.datasetKey("a.b", DatasetProperty.ROW_COUNT));
     }
 
     @Test
     void rejectsInvalidComponents() {
-        assertThrows(NullPointerException.class, () -> MetadataKey.datasetKey(null, "row_count"));
+        assertThrows(NullPointerException.class, () -> MetadataKey.datasetKey(null, DatasetProperty.ROW_COUNT));
         assertThrows(NullPointerException.class, () -> MetadataKey.datasetKey("orders", null));
-        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("", "row_count"));
-        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("orders", ""));
-        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("orders", "a/b"));
+        assertThrows(IllegalArgumentException.class, () -> MetadataKey.datasetKey("", DatasetProperty.ROW_COUNT));
     }
 }

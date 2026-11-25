@@ -25,7 +25,7 @@ import org.apache.wayang.core.optimizer.cardinality.CardinalityEstimate;
 import org.apache.wayang.core.optimizer.cardinality.CardinalityEstimator;
 import org.apache.wayang.jdbc.compiler.FunctionCompiler;
 import org.apache.logging.log4j.LogManager;
-import org.apache.wayang.metadata.model.MetadataKey;
+import org.apache.wayang.metadata.model.DatasetProperty;
 import org.apache.wayang.metadata.model.MetadataStore;
 
 import java.sql.Connection;
@@ -133,7 +133,7 @@ public abstract class JdbcTableSource extends TableSource implements JdbcExecuti
         }
         final Optional<Long> rowCount;
         try {
-            rowCount = metadataStore.get(MetadataKey.datasetKey("table:" + this.getTableName(), "row_count"), Long.class);
+            rowCount = metadataStore.get("table:" + this.getTableName(), DatasetProperty.ROW_COUNT, Long.class);
         } catch (IllegalArgumentException e) {
             LogManager.getLogger(JdbcTableSource.class).warn("Ignoring invalid row_count metadata: {}", e.getMessage());
             return Optional.empty();

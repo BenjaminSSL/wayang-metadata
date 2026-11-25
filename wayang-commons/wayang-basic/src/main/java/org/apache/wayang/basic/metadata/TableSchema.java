@@ -18,7 +18,7 @@
 
 package org.apache.wayang.basic.metadata;
 
-import org.apache.wayang.metadata.model.MetadataKey;
+import org.apache.wayang.metadata.model.DatasetProperty;
 import org.apache.wayang.metadata.model.MetadataStore;
 
 import java.util.Arrays;
@@ -27,8 +27,6 @@ import java.util.Optional;
 
 public class TableSchema implements java.io.Serializable {
 
-    public static final String COLUMNS_PROPERTY = "columns";
-
     private final List<String> columns;
 
     public TableSchema(List<String> columns) {
@@ -36,12 +34,12 @@ public class TableSchema implements java.io.Serializable {
     }
 
     public static void store(MetadataStore metadataStore, String tableName, List<String> columns) {
-        metadataStore.put(MetadataKey.datasetKey("table:" + tableName, COLUMNS_PROPERTY), String.join(",", columns));
+        metadataStore.put("table:" + tableName, DatasetProperty.COLUMNS, String.join(",", columns));
     }
 
     public static Optional<TableSchema> of(MetadataStore metadataStore, String tableName) {
         return metadataStore
-                .get(MetadataKey.datasetKey("table:" + tableName, COLUMNS_PROPERTY), String.class)
+                .get("table:" + tableName, DatasetProperty.COLUMNS, String.class)
                 .map(value -> new TableSchema(Arrays.asList(value.split(","))));
     }
 

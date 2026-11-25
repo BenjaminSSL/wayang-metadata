@@ -30,4 +30,20 @@ public interface MetadataStore {
     void delete(String key);
 
     boolean contains(String key);
+
+    default <T> Optional<T> get(String datasetId, DatasetProperty<T> property) {
+        return this.get(MetadataKey.datasetKey(datasetId, property), property.type());
+    }
+
+    default <T> void put(String datasetId, DatasetProperty<T> property, T value) {
+        this.put(MetadataKey.datasetKey(datasetId, property), value);
+    }
+
+    default void delete(String datasetId, DatasetProperty<?> property) {
+        this.delete(MetadataKey.datasetKey(datasetId, property));
+    }
+
+    default boolean contains(String datasetId, DatasetProperty<?> property) {
+        return this.contains(MetadataKey.datasetKey(datasetId, property));
+    }
 }

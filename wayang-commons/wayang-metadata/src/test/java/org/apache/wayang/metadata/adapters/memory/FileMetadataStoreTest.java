@@ -18,6 +18,7 @@
  */
 package org.apache.wayang.metadata.adapters.memory;
 
+import org.apache.wayang.metadata.model.DatasetProperty;
 import org.apache.wayang.metadata.model.MetadataKey;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,7 +35,7 @@ class FileMetadataStoreTest {
     void persistsUpdatesAndDeletesAcrossInstances() {
         Path file = directory.resolve("nested/metadata.properties");
         var store = new FileMetadataStore(file);
-        String key = MetadataKey.datasetKey("file:///orders.csv", "row_count");
+        String key = MetadataKey.datasetKey("file:///orders.csv", DatasetProperty.ROW_COUNT);
         assertFalse(store.contains(key));
         store.put(key, 3L);
         store.put("schema.columns", "[{\"name\":\"日本語\"}]\n=:\\");
