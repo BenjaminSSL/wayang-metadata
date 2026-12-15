@@ -137,7 +137,7 @@ public abstract class JdbcTableSource extends TableSource implements JdbcSourceO
         }
         final Optional<Long> rowCount;
         try {
-            rowCount = metadataStore.get("table:" + this.getTableName(), DatasetProperty.ROW_COUNT, Long.class);
+            rowCount = metadataStore.get("table:" + this.getTableName(), DatasetProperty.ROW_COUNT);
         } catch (IllegalArgumentException e) {
             LogManager.getLogger(JdbcTableSource.class).warn("Ignoring invalid row_count metadata: {}", e.getMessage());
             return Optional.empty();

@@ -29,6 +29,7 @@ import org.apache.wayang.core.optimizer.OptimizationContext;
 import org.apache.wayang.core.optimizer.cardinality.CardinalityEstimate;
 import org.apache.wayang.core.plan.wayangplan.UnarySource;
 import org.apache.wayang.core.types.DataSetType;
+import org.apache.wayang.metadata.model.DatasetProperty;
 
 import org.apache.iceberg.catalog.Catalog;
 import org.apache.iceberg.catalog.TableIdentifier;
@@ -143,13 +144,29 @@ public class ApacheIcebergSource extends UnarySource<Record> {
                     "Optimization", "Cardinality&Load Estimation", "Push Estimation", "Estimate source cardinalities");
 
             // Query the job cache first to see if there is already an estimate.
-            String jobCacheKey = String.format("%s.estimate(%s)", this.getClass().getCanonicalName(),
-                    ApacheIcebergSource.this.getIcebergTableName());
+            String datasetId = ApacheIcebergSource.this.getTableIdentifier().toString();
+            Collection<Expression> filters = ApacheIcebergSource.this.getWhereExpressions();
+            String jobCacheKey = String.format("%s.estimate(%s, %s)", this.getClass().getCanonicalName(),
+                    datasetId, filters);
 
             CardinalityEstimate cardinalityEstimate = optimizationContext.queryJobCache(jobCacheKey,
                     CardinalityEstimate.class);
-            if (cardinalityEstimate != null)
+            if (cardinalityEstimate != null) {
+                timeMeasurement.stop();
                 return cardinalityEstimate;
+            }
+
+            if (filters == null || filters.isEmpty()) {
+                Optional<Long> storedRowCount = optimizationContext.getJob().getMetadataStore()
+                        .get(datasetId, DatasetProperty.ROW_COUNT);
+                if (storedRowCount.isPresent()) {
+                    long count = storedRowCount.get();
+                    cardinalityEstimate = new CardinalityEstimate(count, count, 1d);
+                    optimizationContext.putIntoJobCache(jobCacheKey, cardinalityEstimate);
+                    timeMeasurement.stop();
+                    return cardinalityEstimate;
+                }
+            }
 
             // Otherwise calculate the cardinality.
             // First, inspect the size of the file and its line sizes.

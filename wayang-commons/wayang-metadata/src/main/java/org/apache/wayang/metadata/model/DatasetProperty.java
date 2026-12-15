@@ -30,6 +30,7 @@ public final class DatasetProperty<T> {
     public static final DatasetProperty<Double> AVERAGE_ROW_SIZE_BYTES = new DatasetProperty<>("average_row_size_bytes",Double.class);
     public static final DatasetProperty<String> SCHEMA = new DatasetProperty<>("schema",String.class);
     public static final DatasetProperty<String> FORMAT = new DatasetProperty<>("format",String.class);
+    public static final DatasetProperty<String> COLUMNS = new DatasetProperty<>("columns",String.class);
 
     private final String key;
     private final Class<T> type;

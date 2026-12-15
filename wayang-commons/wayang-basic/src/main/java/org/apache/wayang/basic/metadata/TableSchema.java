@@ -39,7 +39,7 @@ public class TableSchema implements java.io.Serializable {
 
     public static Optional<TableSchema> of(MetadataStore metadataStore, String tableName) {
         return metadataStore
-                .get("table:" + tableName, DatasetProperty.COLUMNS, String.class)
+                .get("table:" + tableName, DatasetProperty.COLUMNS)
                 .map(value -> new TableSchema(Arrays.asList(value.split(","))));
     }
 

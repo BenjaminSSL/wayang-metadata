@@ -123,7 +123,7 @@ public class TextFileSource extends UnarySource<String> {
 //                    TextFileSource.this.inputUrl, DatasetProperty.ROW_COUNT, Long.class
 //            );
 
-            final var rowCount = metadataStore.get(TextFileSource.this.inputUrl, DatasetProperty.ROW_COUNT);
+            final Optional<Long> rowCount = metadataStore.get(TextFileSource.this.inputUrl, DatasetProperty.ROW_COUNT);
 
             if (rowCount.isPresent()) {
                 final long count = rowCount.get();
